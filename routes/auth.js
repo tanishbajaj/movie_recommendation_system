@@ -11,7 +11,7 @@ router.post("/signup", async (req, res) => {
   try {
     const { username, email, password } = req.body;
     const hash = await bcrypt.hash(password, 10);
-    const user = User.create({
+    const user = await User.create({
       username,
       password: hash,
       email,

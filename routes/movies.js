@@ -6,7 +6,54 @@ const auth = require("../middleware/auth");
 const recommendationService = require("../services/recommendationService");
 const router = express.Router();
 
-// Get all movies with user's liked status
+// Sync an OMDb movie into MongoDB (upsert by imdbId)
+router.post('/sync', auth, async (req, res) => {
+  try {
+    let { imdbId, title, year, genres, language, director, cast, poster, backdrop, overview, popularity } = req.body;
+    if (!imdbId) return res.status(400).json({ message: 'imdbId required' });
+
+    // If genres are empty, try to fetch full details from OMDb
+    if (!genres || genres.length === 0) {
+      const OMDB_KEY = process.env.OMDB_API_KEY;
+      if (OMDB_KEY) {
+        const { default: axios } = await import('axios');
+        try {
+          const { data } = await axios.get(`http://www.omdbapi.com/?apikey=${OMDB_KEY}&i=${imdbId}`);
+          if (data && data.Response === "True") {
+            if (data.Genre) genres = data.Genre.split(', ');
+            if (data.Plot) overview = data.Plot;
+            if (data.Director) director = data.Director;
+            if (data.Actors) cast = data.Actors.split(', ');
+            if (data.Language) language = data.Language.split(',')[0];
+          }
+        } catch (e) {}
+      }
+    }
+
+    const movie = await Movie.findOneAndUpdate(
+      { imdbId },
+      {
+        $setOnInsert: { reviews: [] },
+        $set: { title, year: year || 0, genres: genres || [], language: language || 'EN', director: director || '', cast: cast || [], poster, backdrop, overview, popularity, imdbId },
+      },
+      { upsert: true, new: true }
+    );
+    res.json(movie);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Get personalized recommendations
+router.get('/recommendations', auth, async (req, res) => {
+  try {
+    const recs = await recommendationService.getPersonalizedRecommendations(req.userId, 10);
+    res.json(recs);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 router.get("/", auth, async (req, res) => {
   try {
     const movies = await Movie.find();
@@ -98,6 +145,43 @@ router.delete("/liked", auth, async (req, res) => {
     );
 
     res.json({ message: "Movie unliked successfully", liked: false });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Add to watchlist
+router.post("/watchlist", auth, async (req, res) => {
+  try {
+    const { movieId } = req.body;
+    const movie = await Movie.findById(movieId);
+    if (!movie) {
+      return res.status(404).json({ message: "Movie not found" });
+    }
+
+    await User.findByIdAndUpdate(
+      req.userId,
+      { $addToSet: { watchlist: movieId } },
+      { new: true }
+    );
+
+    res.json({ message: "Movie added to watchlist", inWatchlist: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Remove from watchlist
+router.delete("/watchlist", auth, async (req, res) => {
+  try {
+    const { movieId } = req.body;
+    await User.findByIdAndUpdate(
+      req.userId,
+      { $pull: { watchlist: movieId } },
+      { new: true }
+    );
+
+    res.json({ message: "Movie removed from watchlist", inWatchlist: false });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

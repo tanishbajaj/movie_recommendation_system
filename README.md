@@ -1,123 +1,146 @@
-# MovieVerse - Your Personalized Movie Discovery Platform
+# MovieVerse - Personalized Movie Discovery Platform
 
 [![React](https://img.shields.io/badge/React-Library-blueviolet.svg)](https://react.dev/)
 [![Node.js](https://img.shields.io/badge/Node.js-Runtime-success.svg)](https://nodejs.org/en/)
 [![Express.js](https://img.shields.io/badge/Express.js-Framework-yellowgreen.svg)](https://expressjs.com/)
 [![MongoDB](https://img.shields.io/badge/MongoDB-Database-orange.svg)](https://www.mongodb.com/)
+[![Vite](https://img.shields.io/badge/Vite-Bundler-646CFF.svg)](https://vitejs.dev/)
 
 ## ✨ Elevate Your Movie Discovery Experience
 
-MovieVerse is a modern, user-centric web application built with the MERN stack, designed to provide a seamless and personalized way to explore, organize, and save your favorite movies. Tired of endless scrolling and generic recommendations? MovieVerse empowers you to take control of your movie journey with intuitive features and a responsive design.
+MovieVerse is a modern, user-centric web application built with the MERN stack (MongoDB, Express, React, Node.js) and powered by the **OMDb API**. It is designed to provide a seamless and personalized way to explore, organize, and save your favorite movies. 
 
-## 🚀 Key Features
+Unlike standard movie apps that expose API keys on the frontend, MovieVerse features a secure **Backend Proxy Architecture**, hiding the OMDb API key and normalizing external movie data before caching and syncing it to a local MongoDB database.
 
+## 🚀 Key Features & Architecture Context
+
+* **Backend Proxy to OMDb API:** The frontend never talks to OMDb directly. All requests (popular, trending, search) route through the Express backend (`/api/browse/*`), keeping your API keys strictly hidden.
+* **Hybrid Database Syncing:** Browse millions of live OMDb movies, but the moment you *Like*, *Watchlist*, or *Review* a movie, it is transparently upserted into the local MongoDB instance using its unique `imdbId`. This enables powerful relational queries (e.g., finding Top Directors based on user reviews).
 * **Secure User Authentication:** Robust sign-up and login system with password hashing (bcrypt) and JWT-based session management.
-* **Personalized Watchlist & Likes:** Effortlessly add movies to your watchlist and mark your favorites, with data persisted across sessions.
-* **Advanced Search & Filtering:** Discover movies by title, genre, actor, or director. Refine your search with filters for genre, language, release year, and sorting options.
-* **Responsive & Intuitive Interface:** Enjoy a smooth and engaging browsing experience on any device, powered by React.js.
-* **Admin Panel (Secured):** Administrators can efficiently manage the movie database, adding, editing, and deleting movie entries.
-* **Real-time Interactions:** All your likes and watchlist updates are reflected instantly, providing a dynamic user experience.
-* **Scalable MERN Architecture:** Built with a modular design and efficient data handling for optimal performance as the movie library and user base grow.
-* **Intelligent Recommendations:** Discover movies tailored to your viewing history and preferences on the main dashboard.
-* **Top Directors Insights:** Explore a dedicated page showcasing top directors, calculated using an average review algorithm for insightful discovery.
+* **Personalized Recommendations:** Discover similar movies using an algorithm that analyzes the genres of the movies you've liked.
+* **Responsive & Intuitive Interface:** A beautifully styled, glassmorphism-inspired UI built with pure CSS and React.
 
-## 🖼️ Screenshots
+---
 
-### Main Dashboard & Recommendations
+## 📂 Full Folder Structure
 
-The main dashboard provides a visually appealing overview of featured movies and personalized recommendations based on your viewing history.
+This project is structured as a full-stack monorepo. Here is the context of what each part does:
 
-![Main Dashboard & Recommendations](https://github.com/user-attachments/assets/1e8d0b05-11aa-48a8-8103-dabe5ef08265)
+```text
+movie-recommendation-system/
+│
+├── index.js                  # Main Express Server entry point (starts server, connects to DB)
+├── .env                      # Backend environment variables (MongoDB URI, JWT secret, OMDb Key)
+├── package.json              # Backend dependencies
+│
+├── models/                   # Mongoose Database Schemas
+│   ├── movie.js              # Movie schema (stores synced OMDb movies, reviews, avg ratings)
+│   └── user.js               # User schema (auth, watchlist, liked movies, preferences)
+│
+├── routes/                   # Express API Routes
+│   ├── auth.js               # User auth & profile data (login, signup, get watchlist)
+│   ├── browse.js             # OMDb Proxy endpoints (search, popular, trending, top-rated)
+│   └── movies.js             # DB Operations (syncing OMDb movies, recommendations, adding reviews, liking)
+│
+├── middleware/               # Express Middleware
+│   └── auth.js               # Validates JWT tokens on protected routes
+│
+├── services/                 # Business Logic
+│   └── recommendationService.js # Algorithm to generate movie recommendations based on user likes
+│
+└── client/                   # React Frontend (Vite)
+    ├── index.html            # Vite HTML template
+    ├── package.json          # Frontend dependencies
+    ├── vite.config.js        # Vite config (proxies /api to localhost:3000)
+    │
+    └── src/
+        ├── main.jsx          # React DOM entry point
+        ├── App.jsx           # App shell & React Router setup (Public/Private routes)
+        ├── index.css         # Global CSS, design tokens, and UI styles
+        │
+        ├── api/              # API Integration
+        │   ├── axios.js      # Base axios instance with JWT interceptor
+        │   └── omdb.js       # Functions that call the backend proxy (`/api/browse/*`)
+        │
+        ├── context/          # React Context
+        │   └── AuthContext.jsx # Manages global login state and JWT storage
+        │
+        ├── components/       # Reusable UI Components
+        │   ├── Navbar.jsx    # Top navigation bar
+        │   └── MovieModal.jsx# Rich modal for movie details, reviews, and syncing
+        │
+        └── pages/            # Main Route Pages
+            ├── Dashboard.jsx # Home page (Popular, Trending, Top Rated tabs + Search)
+            ├── Liked.jsx     # User's liked movies grid
+            ├── Watchlist.jsx # User's saved watchlist
+            ├── TopDirectors.jsx # Aggregated leaderboards calculated from local DB reviews
+            ├── Recommendations.jsx # Personalized movie suggestions
+            └── Login.jsx / Signup.jsx # Auth pages
+```
 
-### Top Directors
+---
 
-Discover influential filmmakers on the dedicated "Top Directors" page, ranked using an average review algorithm to highlight critically acclaimed talent.
+## ⚙️ Getting Started & Setup
 
-![Top Directors](https://github.com/user-attachments/assets/b093be9a-b568-4c1d-8a9c-39c00e4748d2)
-
-
-## 🛠️ Technologies Used
-
-* **Frontend:**
-    * [React.js](https://react.dev/): For building a dynamic and interactive user interface with reusable components.
-    * [React Router](https://reactrouter.com/): For client-side routing and navigation.
-    * [Axios](https://axios-http.com/): For making HTTP requests to the backend API.
-    * [Styled-components](https://styled-components.com/): For component-level styling and maintainability.
-* **Backend:**
-    * [Node.js](https://nodejs.org/en/): As the JavaScript runtime environment.
-    * [Express.js](https://expressjs.com/): A minimalist web application framework for building the RESTful API.
-    * [jsonwebtoken](https://www.npmjs.com/package/jsonwebtoken): For secure authentication and session management.
-    * [bcrypt](https://www.npmjs.com/package/bcrypt): For hashing user passwords.
-    * [cors](https://www.npmjs.com/package/cors): For enabling Cross-Origin Resource Sharing.
-* **Database:**
-    * [MongoDB](https://www.mongodb.com/): A NoSQL database for flexible and scalable data storage.
-    * [Mongoose](https://mongoosejs.com/): An Object Data Modeling (ODM) library for MongoDB.
-* **Development & Testing:**
-    * [Git](https://git-scm.com/): For version control.
-    * [GitHub](https://github.com/): For collaborative development and repository hosting.
-    * [Postman](https://www.postman.com/): For API testing and validation.
-    * [MongoDB Compass](https://www.mongodb.com/products/compass): For GUI-based database management.
-
-## ⚙️ Getting Started
-
-Follow these steps to get MovieVerse up and running on your local machine:
+Follow these steps to get MovieVerse up and running on your local machine.
 
 ### Prerequisites
 
 * [Node.js](https://nodejs.org/en/) (version >= 18)
-* [npm](https://www.npmjs.com/) (usually installed with Node.js)
-* [MongoDB](https://www.mongodb.com/try/download/community) (running locally or a cloud instance)
+* [MongoDB](https://www.mongodb.com/try/download/community) (running locally at default `mongodb://localhost:27017` or a cloud instance)
+* An API Key from [OMDb API](http://www.omdbapi.com/) (Free tier is sufficient)
 
-### Installation
+### Installation & Execution
 
-1.  **Clone the repository:**
-    ```bash
-    git clone <repository-url>
-    cd MovieVerse
-    ```
+1. **Clone the repository & Install Backend Dependencies:**
+   ```bash
+   git clone <repository-url>
+   cd movie-recommendation-system
+   npm install
+   ```
 
-2.  **Install backend dependencies:**
-    ```bash
-    cd server
-    npm install
-    ```
+2. **Configure Backend Environment:**
+   Create a `.env` file in the root directory:
+   ```env
+   MONGO_URI=mongodb://localhost:27017/movieverse
+   JWT_SECRET=your_super_secret_jwt_key
+   PORT=3000
+   OMDB_API_KEY=your_real_omdb_key_here
+   ```
 
-3.  **Configure backend environment variables:**
-    Create a `.env` file in the `backend` directory and add your MongoDB connection URI and JWT secret:
-    ```env
-    MONGODB_URI=your_mongodb_connection_string
-    JWT_SECRET=your_secret_key
-    PORT=5000 # Or your preferred port
-    ```
+3. **Install Frontend Dependencies:**
+   ```bash
+   cd client
+   npm install
+   ```
 
-4.  **Start the backend server:**
-    ```bash
-    npm start
-    ```
-    (Runs on `http://localhost:5000` by default)
+4. **Run Both Servers (Concurrently):**
+   Open two terminal windows.
+   
+   **Terminal 1 (Backend):**
+   ```bash
+   # From root directory
+   npm run start   # OR: node index.js
+   ```
+   *(Runs on `http://localhost:3000`)*
 
-5.  **Navigate to the frontend directory:**
-    ```bash
-    cd ../client
-    ```
+   **Terminal 2 (Frontend):**
+   ```bash
+   # From client directory
+   npm run dev
+   ```
+   *(Runs on `http://localhost:5173`)*
 
-6.  **Install frontend dependencies:**
-    ```bash
-    npm install
-    ```
-
-7.  **Configure frontend environment variables:**
-    Create a `.env.local` file in the `client` directory and set the backend API URL:
-    ```env
-    REACT_APP_API_URL=http://localhost:5000/api
-    ```
-
-8.  **Start the frontend development server:**
-    ```bash
-    npm start
-    ```
-    (Usually runs on `http://localhost:3000`)
+5. **Open App:** Navigate to `http://localhost:5173` in your browser.
 
 ---
 
-**This project demonstrates a strong understanding of the MERN stack and the ability to build a full-fledged, user-centric web application with advanced features like personalized recommendations and data-driven insights (Top Directors). The included screenshots and data flow diagram provide a clear overview of the application's functionality and architecture, making it a compelling addition to any portfolio.**
+## 🛠️ How Data Flows (Context for Developers)
+
+Because we rely on a public, rate-limited API (OMDb) but need complex user interactions (Reviews, Leaderboards, Likes), we use a **lazy-sync strategy**:
+
+1. **Browsing:** The user searches for "Batman". The React frontend (`omdb.js`) requests `/api/browse/search?q=Batman`. The Express backend securely calls the OMDb API, transforms the data into our standard format, and returns it. No database write occurs yet.
+2. **Interaction:** The user clicks on a movie and decides to add it to their Watchlist or write a Review.
+3. **Syncing (`/api/movies/sync`):** The React frontend immediately sends the OMDb movie payload to the backend. The backend creates an internal MongoDB `Movie` document (upserted via `imdbId`). 
+4. **Action:** Now that the movie exists in our local DB with a real MongoDB `ObjectId`, the Watchlist/Like/Review is attached to this local object securely.
+5. **Analytics:** Pages like *Top Directors* strictly query the internal MongoDB to calculate the average ratings from user reviews across all synced movies.

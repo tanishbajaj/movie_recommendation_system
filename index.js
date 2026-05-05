@@ -1,14 +1,18 @@
+require("dotenv").config();
+
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
 const authRoutes = require("./routes/auth");
-const movieRoutes = require("./routes/movies"); //movies
-
-require("dotenv").config();
+const movieRoutes = require("./routes/movies");
+const browseRoutes = require("./routes/browse");
 
 const app = express();
 app.use(express.json());
-app.use(cors());
+app.use(cors({
+  origin: ['http://localhost:5173', 'http://localhost:3000'],
+  credentials: true,
+}));
 
 mongoose
   .connect(process.env.MONGO_URI)
@@ -17,6 +21,7 @@ mongoose
 
 app.use("/api/auth", authRoutes);
 app.use("/api/movies", movieRoutes);
+app.use("/api/browse", browseRoutes);
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
